@@ -64,6 +64,11 @@ export function IntlProvider({ children }: Props) {
 
   const locale: AppLocale = pathHasLocale ? pathLocale : cookieLocale ?? pathLocale ?? DEFAULT_LOCALE;
 
+  // Keep <html lang> in sync on client-side language switches (browsers use it to decide on translation).
+  useEffect(() => {
+    if (document.documentElement.lang !== locale) document.documentElement.lang = locale;
+  }, [locale]);
+
   const messages = useMemo(
     () => (locale === "fr" ? frMessages : enMessages),
     [locale]

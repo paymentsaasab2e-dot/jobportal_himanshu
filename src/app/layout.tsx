@@ -18,6 +18,7 @@ import GlobalFooter from "@/components/common/GlobalFooter";
 import { NavigationLoader } from "@/components/common/NavigationLoader";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { IntlProvider } from "@/components/i18n/IntlProvider";
+import { BROWSER_TRANSLATE_GUARD_SCRIPT } from "@/components/i18n/browserTranslateGuard";
 import { TokensProvider } from "@/components/tokens/TokensContext";
 import { DeferredPortalHosts } from "@/components/common/DeferredPortalHosts";
 import { Geist } from "next/font/google";
@@ -45,6 +46,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning className={cn("font-sans", geist.variable)}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: BROWSER_TRANSLATE_GUARD_SCRIPT }} />
+      </head>
       <body className="antialiased">
         <IntlProvider>
           <ApiHealthChecker />
