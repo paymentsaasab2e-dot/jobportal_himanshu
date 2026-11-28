@@ -69,7 +69,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   /* Modal stacking (canonical z-100 / z-101 utilities) */
   --z-100: 100;
