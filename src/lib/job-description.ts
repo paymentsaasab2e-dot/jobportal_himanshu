@@ -12,15 +12,56 @@ export type ParsedJobDescription = {
   employmentType: string
 }
 
+/** Decode HTML entities; loop so double-encoded values like `&amp;amp;` become `&`. */
 function decodeHtmlEntities(value: string): string {
-  return value
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/&#x27;/gi, "'")
+  let text = String(value || '')
+  for (let i = 0; i < 5; i += 1) {
+    const next = text
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+      .replace(/&#x27;/gi, "'")
+      .replace(/&#(\d+);/g, (_, n) => {
+        const code = Number(n)
+        return Number.isFinite(code) ? String.fromCharCode(code) : _
+      })
+    if (next === text) break
+    text = next
+  }
+  return text
+}
+
+/**
+ * Pasted CRM JDs often arrive as one line with section titles and "Label:" facts
+ * embedded mid-sentence. Insert newlines so Overview can render as readable lines
+ * and so Key Responsibilities / Requirements split into their own sections.
+ */
+export function expandCollapsedJobText(value: string): string {
+  let text = decodeHtmlEntities(String(value || '')).replace(/\r\n?/g, '\n').trim()
+  if (!text) return ''
+
+  text = text.replace(/\bRole Purpose\s+(?=[A-Za-z])/gi, 'Role Purpose: ')
+
+  // Put section titles on their own lines. Use (?<!Key\s) so "Responsibilities"
+  // does not split inside "Key Responsibilities".
+  text = text.replace(
+    /\b(Key Responsibilities(?:\s+and\s+Tasks)?|(?<!Key\s)Responsibilities|Requirements|Preferred Education(?:\s*\/\s*Qualifications)?|Preferred Qualifications?|Candidate Requirements?|Benefits|Qualifications(?:\s+and\s+Experience)?|Required Skills|Key Skills)\b\s*/gi,
+    '\n\n$1\n',
+  )
+
+  text = text.replace(
+    /\s+(?=(?:Department|Location|Reports to|Level|Experience|Background|Role Purpose|Nationality|Industry|Employment Type|Openings|Company)\s*:)/gi,
+    '\n',
+  )
+
+  text = text.replace(/[ \t]+\n/g, '\n')
+  text = text.replace(/\n[ \t]+/g, '\n')
+  text = text.replace(/[ \t]{2,}/g, ' ')
+  text = text.replace(/\n{3,}/g, '\n\n')
+  return text.trim()
 }
 
 export function looksLikeHtmlJobDescription(raw?: string | null): boolean {
@@ -37,19 +78,17 @@ export function stripJobDescriptionHtml(raw?: string | null): string {
   text = text.replace(/<\/(p|div|h1|h2|h3|h4|h5|h6|tr)>/gi, '\n\n')
   text = text.replace(/<hr[^>]*>/gi, '\n\n')
   text = text.replace(/<[^>]+>/g, ' ')
-  text = decodeHtmlEntities(text)
-  text = text.replace(/[ \t]+\n/g, '\n')
-  text = text.replace(/\n[ \t]+/g, '\n')
-  text = text.replace(/[ \t]{2,}/g, ' ')
-  text = text.replace(/\n{3,}/g, '\n\n')
-  return text.trim()
+  text = expandCollapsedJobText(text)
+  return text
 }
 
 export function toPlainJobText(raw?: string | null): string {
   if (!raw) return ''
   const value = String(raw).trim()
   if (!value) return ''
-  return looksLikeHtmlJobDescription(value) ? stripJobDescriptionHtml(value) : decodeHtmlEntities(value)
+  return looksLikeHtmlJobDescription(value)
+    ? stripJobDescriptionHtml(value)
+    : expandCollapsedJobText(value)
 }
 
 function splitTextPoints(raw?: string | null): string[] {
@@ -301,8 +340,12 @@ const PLAIN_SECTION_HEADERS: Array<{ id: string; title: string; patterns: RegExp
   },
   {
     id: 'preferred-qualifications',
-    title: 'Preferred Qualifications',
-    patterns: [/^preferred qualifications?$/i, /^preferred education/i],
+    title: 'Preferred Education / Qualifications',
+    patterns: [
+      /^preferred qualifications?$/i,
+      /^preferred education(?:\s*\/\s*qualifications?)?$/i,
+      /^preferred education/i,
+    ],
   },
   {
     id: 'candidate-requirements',
@@ -576,6 +619,34 @@ function mergeSectionBullets(existing: string[], incoming: string[]): string[] {
   return [...new Set([...existing, ...incoming].map((s) => s.trim()).filter(Boolean))]
 }
 
+const STRUCTURED_SECTION_START =
+  /^(?:Key Responsibilities(?:\s+and\s+Tasks)?|Responsibilities|Requirements|Preferred Education(?:\s*\/\s*Qualifications)?|Preferred Qualifications?|Candidate Requirements?|Benefits|Qualifications(?:\s+and\s+Experience)?|Required Skills|Key Skills)\b/i
+
+/** Drop Overview / intro lines that duplicate structured sections already shown as bullets. */
+function trimOverviewWhenArraysExist(
+  paragraphs: string[],
+  hasStructuredArrays: boolean,
+): string[] {
+  if (!hasStructuredArrays || !paragraphs.length) return paragraphs
+  const out: string[] = []
+  for (const paragraph of paragraphs) {
+    const trimmed = paragraph.trim()
+    if (!trimmed || /^Key$/i.test(trimmed)) break
+    if (STRUCTURED_SECTION_START.test(trimmed)) break
+    const cut = trimmed.search(
+      /\b(?:Key Responsibilities(?:\s+and\s+Tasks)?|(?<!Key\s)Responsibilities|Requirements|Preferred Qualifications?|Candidate Requirements?)\b/i,
+    )
+    if (cut === 0) break
+    if (cut > 0) {
+      const head = trimmed.slice(0, cut).trim()
+      if (head) out.push(head)
+      break
+    }
+    out.push(trimmed)
+  }
+  return out
+}
+
 /** Merge API array fields into parsed description sections (API wins on duplicates). */
 export function buildJobDescriptionSections(
   rawDescription: string | null | undefined,
@@ -589,23 +660,52 @@ export function buildJobDescriptionSections(
   const parsed = parseJobDescriptionSections(rawDescription)
   const byId = new Map(parsed.map((s) => [s.id, { ...s }]))
 
+  const responsibilities = (arrays.responsibilities || []).map((s) => s.trim()).filter(Boolean)
+  const preferredQualifications = (arrays.preferredQualifications || [])
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const candidateRequirements = (arrays.candidateRequirements || [])
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const benefits = (arrays.benefits || []).map((s) => s.trim()).filter(Boolean)
+  const hasStructuredArrays = Boolean(
+    responsibilities.length ||
+      preferredQualifications.length ||
+      candidateRequirements.length ||
+      benefits.length,
+  )
+
   const upsert = (id: string, title: string, bullets: string[]) => {
     if (!bullets.length) return
     const existing = byId.get(id)
     if (existing) {
       // Live job API arrays are the source of truth after CRM edits — replace
       // HTML-parsed bullets instead of merging (which kept stale JD text).
-      existing.bullets = [...new Set(bullets.map((s) => s.trim()).filter(Boolean))]
+      existing.bullets = [...new Set(bullets)]
       existing.paragraphs = []
     } else {
       byId.set(id, { id, title, paragraphs: [], bullets, level: 1 })
     }
   }
 
-  upsert('key-responsibilities', 'Key Responsibilities', arrays.responsibilities || [])
-  upsert('preferred-qualifications', 'Preferred Qualifications', arrays.preferredQualifications || [])
-  upsert('candidate-requirements', 'Candidate Requirements', arrays.candidateRequirements || [])
-  upsert('benefits', 'Benefits', arrays.benefits || [])
+  upsert('key-responsibilities', 'Key Responsibilities', responsibilities)
+  upsert('preferred-qualifications', 'Preferred Qualifications', preferredQualifications)
+  upsert('candidate-requirements', 'Candidate Requirements', candidateRequirements)
+  upsert('benefits', 'Benefits', benefits)
+
+  // Free-text "Requirements" blob duplicates Preferred / Candidate arrays from CRM.
+  if (preferredQualifications.length || candidateRequirements.length) {
+    byId.delete('requirements')
+  }
+
+  for (const id of ['intro', 'overview', 'job-summary'] as const) {
+    const section = byId.get(id)
+    if (!section) continue
+    section.paragraphs = trimOverviewWhenArraysExist(section.paragraphs, hasStructuredArrays)
+    if (!section.paragraphs.length && !section.bullets.length) {
+      byId.delete(id)
+    }
+  }
 
   const order = [
     'intro',
