@@ -32,6 +32,10 @@ const applyNumFont = Inter({
 type PublicApplyJob = {
   id: string;
   title: string;
+  status?: string | null;
+  statusLabel?: string | null;
+  acceptingApplications?: boolean;
+  closedReason?: "closed" | "on_hold" | "filled" | "draft" | string | null;
   company?: string | null;
   companyLogo?: string | null;
   location?: string | null;
@@ -62,6 +66,29 @@ type PublicApplyJob = {
     avatarUrl?: string | null;
   } | null;
 };
+
+function applyClosedCopy(job: PublicApplyJob | null) {
+  const reason = String(job?.closedReason || "").toLowerCase();
+  if (reason === "on_hold") {
+    return {
+      badge: "On hold",
+      title: "This job is on hold",
+      body: "Applications are paused for now. Ask the recruiter when hiring reopens.",
+    };
+  }
+  if (reason === "filled") {
+    return {
+      badge: "Filled",
+      title: "This job has been filled",
+      body: "The role is no longer accepting applications.",
+    };
+  }
+  return {
+    badge: "Closed",
+    title: "This job is closed",
+    body: "The role is no longer accepting applications. Ask the recruiter for an updated link if hiring reopens.",
+  };
+}
 
 function asStringList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -282,6 +309,11 @@ export default function ApplyLandingPage() {
   }, [token, tenantDbName]);
 
   const detailsJob = useMemo(() => (job ? mapPublicJobToDetails(job) : null), [job]);
+  const acceptingApplications = job?.acceptingApplications !== false;
+  const closedCopy = useMemo(
+    () => (acceptingApplications ? null : applyClosedCopy(job)),
+    [acceptingApplications, job],
+  );
 
   const shareTitle = useMemo(() => {
     if (!job) return "Job application";
@@ -339,7 +371,11 @@ export default function ApplyLandingPage() {
         const json = (await response.json().catch(() => ({}))) as {
           success?: boolean;
           message?: string;
-          data?: { job?: PublicApplyJob };
+          data?: {
+            job?: PublicApplyJob;
+            acceptingApplications?: boolean;
+            closedReason?: string | null;
+          };
           job?: PublicApplyJob;
         };
         if (!response.ok) {
@@ -348,7 +384,17 @@ export default function ApplyLandingPage() {
           }
           throw new Error("Unable to connect right now");
         }
-        return json?.data?.job || json?.job || null;
+        const nextJob = json?.data?.job || json?.job || null;
+        if (!nextJob) return null;
+        const accepting =
+          typeof json?.data?.acceptingApplications === "boolean"
+            ? json.data.acceptingApplications
+            : nextJob.acceptingApplications;
+        return {
+          ...nextJob,
+          acceptingApplications: accepting !== false,
+          closedReason: json?.data?.closedReason ?? nextJob.closedReason ?? null,
+        };
       })
       .then((nextJob) => {
         if (cancelled) return;
@@ -373,7 +419,7 @@ export default function ApplyLandingPage() {
   }, [tenantQuery, token]);
 
   const handleContinue = () => {
-    if (!job) return;
+    if (!job || job.acceptingApplications === false) return;
     savePendingJobApply({
       token,
       jobId: job.id,
@@ -634,11 +680,21 @@ export default function ApplyLandingPage() {
                   {job.title}
                 </h1>
 
-                <p className="relative mt-3 max-w-md text-xs leading-5 text-[var(--apply-muted)] sm:text-[13px] sm:leading-5">
-                  Review the role, then continue to WhatsApp login. If this job has a pre-screen
-                  assessment, you will complete those questions after login — then your application
-                  is submitted.
-                </p>
+                {closedCopy ? (
+                  <div className="relative mt-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-3.5 py-3 text-left">
+                    <p className="text-[0.65rem] font-bold uppercase tracking-[0.16em] text-amber-700">
+                      {closedCopy.badge}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-slate-900">{closedCopy.title}</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-600">{closedCopy.body}</p>
+                  </div>
+                ) : (
+                  <p className="relative mt-3 max-w-md text-xs leading-5 text-[var(--apply-muted)] sm:text-[13px] sm:leading-5">
+                    Review the role, then continue to WhatsApp login. If this job has a pre-screen
+                    assessment, you will complete those questions after login — then your application
+                    is submitted.
+                  </p>
+                )}
 
                 {job.location ? (
                   <p className="relative mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--apply-ink)] sm:text-sm">
@@ -652,14 +708,20 @@ export default function ApplyLandingPage() {
                 </div>
 
                 <div className="apply-left-card-cta relative mt-5 hidden gap-2 lg:flex">
-                  <button
-                    type="button"
-                    onClick={handleContinue}
-                    className="apply-cta inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--apply-accent)] px-4 py-3 text-sm font-bold text-white"
-                  >
-                    Continue to apply
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
+                  {acceptingApplications ? (
+                    <button
+                      type="button"
+                      onClick={handleContinue}
+                      className="apply-cta inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--apply-accent)] px-4 py-3 text-sm font-bold text-white"
+                    >
+                      Continue to apply
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <div className="inline-flex min-w-0 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-bold text-slate-500">
+                      {closedCopy?.badge === "On hold" ? "Applications on hold" : "Applications closed"}
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -705,14 +767,20 @@ export default function ApplyLandingPage() {
       {!loading && job && detailsJob ? (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--apply-line)] bg-white/90 px-4 py-3 backdrop-blur-md lg:hidden">
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={handleContinue}
-              className="apply-cta inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--apply-accent)] px-5 py-3.5 text-sm font-bold text-white"
-            >
-              Continue to apply
-              <ArrowRight className="h-4 w-4" />
-            </button>
+            {acceptingApplications ? (
+              <button
+                type="button"
+                onClick={handleContinue}
+                className="apply-cta inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--apply-accent)] px-5 py-3.5 text-sm font-bold text-white"
+              >
+                Continue to apply
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            ) : (
+              <div className="inline-flex min-w-0 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 px-5 py-3.5 text-sm font-bold text-slate-500">
+                {closedCopy?.badge === "On hold" ? "Applications on hold" : "Applications closed"}
+              </div>
+            )}
             <button
               type="button"
               onClick={() => {
