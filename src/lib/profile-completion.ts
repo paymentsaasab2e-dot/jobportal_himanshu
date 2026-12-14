@@ -1,4 +1,5 @@
 import { API_BASE_URL as DerivedAPI_BASE_URL } from './api-base';
+import { getAuthHeaders, getAuthHeadersForFormData } from './auth-storage';
 
 export const API_BASE_URL = DerivedAPI_BASE_URL;
 
@@ -69,7 +70,6 @@ export async function syncProfileToCommonDatabase(candidateId: string): Promise<
   const id = String(candidateId || "").trim();
   if (!id) return;
 
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
   const url = `${API_BASE_URL}/profile/sync-common-dashboard/${id}`;
 
   try {
@@ -77,10 +77,7 @@ export async function syncProfileToCommonDatabase(candidateId: string): Promise<
       url,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
+        headers: getAuthHeaders(),
       },
       1,
       400
@@ -93,7 +90,6 @@ export async function syncProfileToCommonDatabase(candidateId: string): Promise<
 export async function fetchProfileCompleteness(
   candidateId: string
 ): Promise<ProfileCompletenessResponse> {
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
   const url = `${API_BASE_URL}/profile/completeness/${candidateId}`;
 
   let lastMessage = "Failed to fetch profile completeness";
@@ -101,10 +97,7 @@ export async function fetchProfileCompleteness(
   for (let attempt = 0; attempt <= 2; attempt++) {
     const response = await fetchWithRetry(url, {
       method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: getAuthHeaders(),
     });
 
     const result = (await response.json()) as {
@@ -140,10 +133,7 @@ export async function askProfileQuestion(params: {
 }): Promise<string> {
   const response = await fetch(`${API_BASE_URL}/ai/profile-questions`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${localStorage.getItem('token')}`,
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify(params),
   });
 
@@ -166,10 +156,7 @@ export async function extractProfileData<T>(params: {
 }): Promise<T> {
   const response = await fetch(`${API_BASE_URL}/ai/extract-profile-data`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${localStorage.getItem('token')}`,
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify(params),
   });
 
@@ -187,16 +174,9 @@ export async function extractProfileData<T>(params: {
 }
 
 async function saveBasicInformation(candidateId: string, data: Record<string, unknown>) {
-  const token =
-    typeof window !== "undefined"
-      ? localStorage.getItem("token") || sessionStorage.getItem("token")
-      : null;
   return fetch(`${API_BASE_URL}/profile/personal-info/${candidateId}`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
 }
@@ -204,10 +184,7 @@ async function saveBasicInformation(candidateId: string, data: Record<string, un
 async function saveSummary(candidateId: string, data: Record<string, unknown>) {
   return fetch(`${API_BASE_URL}/profile/summary/${candidateId}`, {
     method: "PUT",
-    headers: { 
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${localStorage.getItem('token')}`
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
 }
@@ -215,10 +192,7 @@ async function saveSummary(candidateId: string, data: Record<string, unknown>) {
 async function saveEducation(candidateId: string, data: Record<string, unknown>) {
   return fetch(`${API_BASE_URL}/profile/education/${candidateId}`, {
     method: "POST",
-    headers: { 
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${localStorage.getItem('token')}`
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
 }
@@ -226,10 +200,7 @@ async function saveEducation(candidateId: string, data: Record<string, unknown>)
 async function saveSkills(candidateId: string, data: Record<string, unknown>) {
   return fetch(`${API_BASE_URL}/profile/skills/${candidateId}`, {
     method: "POST",
-    headers: { 
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${localStorage.getItem('token')}`
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
 }
@@ -237,10 +208,7 @@ async function saveSkills(candidateId: string, data: Record<string, unknown>) {
 async function saveLanguages(candidateId: string, data: Record<string, unknown>) {
   return fetch(`${API_BASE_URL}/profile/languages/${candidateId}`, {
     method: "POST",
-    headers: { 
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${localStorage.getItem('token')}`
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
 }
@@ -248,10 +216,7 @@ async function saveLanguages(candidateId: string, data: Record<string, unknown>)
 async function saveProject(candidateId: string, data: Record<string, unknown>) {
   return fetch(`${API_BASE_URL}/profile/project/${candidateId}`, {
     method: "POST",
-    headers: { 
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${localStorage.getItem('token')}`
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
 }
@@ -259,10 +224,7 @@ async function saveProject(candidateId: string, data: Record<string, unknown>) {
 async function savePortfolioLinks(candidateId: string, data: Record<string, unknown>) {
   return fetch(`${API_BASE_URL}/profile/portfolio-links/${candidateId}`, {
     method: "POST",
-    headers: { 
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${localStorage.getItem('token')}`
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
 }
@@ -270,10 +232,7 @@ async function savePortfolioLinks(candidateId: string, data: Record<string, unkn
 async function saveCareerPreferences(candidateId: string, data: Record<string, unknown>) {
   return fetch(`${API_BASE_URL}/profile/career-preferences/${candidateId}`, {
     method: "PUT",
-    headers: { 
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${localStorage.getItem('token')}`
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
 }
@@ -281,10 +240,7 @@ async function saveCareerPreferences(candidateId: string, data: Record<string, u
 async function saveVisaAuthorization(candidateId: string, data: Record<string, unknown>) {
   return fetch(`${API_BASE_URL}/profile/visa-work-authorization/${candidateId}`, {
     method: "POST",
-    headers: { 
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${localStorage.getItem('token')}`
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
 }
@@ -292,10 +248,7 @@ async function saveVisaAuthorization(candidateId: string, data: Record<string, u
 async function saveVaccination(candidateId: string, data: Record<string, unknown>) {
   return fetch(`${API_BASE_URL}/profile/vaccination/${candidateId}`, {
     method: "POST",
-    headers: { 
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${localStorage.getItem('token')}`
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify(data),
   });
 }
@@ -306,9 +259,7 @@ async function saveResume(candidateId: string, file: File) {
 
   return fetch(`${API_BASE_URL}/profile/resume/upload/${candidateId}`, {
     method: "POST",
-    headers: {
-      "Authorization": `Bearer ${localStorage.getItem('token')}`
-    },
+    headers: getAuthHeadersForFormData(),
     body: formData,
   });
 }

@@ -48,7 +48,12 @@ import {
   syncProfileToCommonDatabase,
   type ProfileCompletenessResponse,
 } from "@/lib/profile-completion";
-import { getAuthHeaders, getStoredCandidateId, syncAuthStorage } from "@/lib/auth-storage";
+import {
+  getAuthHeaders,
+  getAuthHeadersForFormData,
+  getStoredCandidateId,
+  syncAuthStorage,
+} from "@/lib/auth-storage";
 import { useCvDashboard, useInvalidateCvDashboard } from "@/hooks/portal/useCvDashboard";
 import { usePortalJobsList, usePortalPersonalizedJobs } from "@/hooks/portal/usePortalJobs";
 import { clearPendingJobApply, readPendingJobApply } from "@/lib/job-apply-flow";
@@ -803,6 +808,7 @@ export default function CandidateDashboardPage() {
         `${API_BASE_URL}/profile/photo/${resolvedCandidateId}`,
         {
           method: "POST",
+          headers: getAuthHeadersForFormData(),
           body: formData,
         }
       );
@@ -848,7 +854,10 @@ export default function CandidateDashboardPage() {
     try {
       const response = await fetch(
         `${API_BASE_URL}/profile/photo/${resolvedCandidateId}`,
-        { method: "DELETE" }
+        {
+          method: "DELETE",
+          headers: getAuthHeaders(),
+        }
       );
 
       const result = (await response.json().catch(() => ({}))) as {

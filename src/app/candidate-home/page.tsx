@@ -13,7 +13,7 @@ import { ProfilePageShell } from '@/components/profile/layout';
 import { useCvDashboard } from '@/hooks/portal/useCvDashboard';
 import { usePortalJobsList, usePortalPersonalizedJobs } from '@/hooks/portal/usePortalJobs';
 import { getApiBaseUrl } from '@/lib/api-base';
-import { getStoredCandidateId } from '@/lib/auth-storage';
+import { getAuthHeadersForFormData, getStoredCandidateId } from '@/lib/auth-storage';
 import { AppLocale, localizePath } from '@/lib/i18n';
 import { formatJobTitleDisplay } from '@/lib/format-job-title';
 import { dispatchProfilePhotoUpdated } from '@/lib/profile-photo';
@@ -141,6 +141,7 @@ export default function CandidateHomePage() {
 
       const response = await fetch(`${getApiBaseUrl()}/profile/photo/${candidateId}`, {
         method: 'POST',
+        headers: getAuthHeadersForFormData(),
         body: formData,
       });
       const result = (await response.json().catch(() => ({}))) as {

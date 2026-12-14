@@ -592,7 +592,7 @@ export default function ApplyLandingPage() {
             />
           </div>
           <div className="flex items-center gap-3">
-            <p className="hidden text-xs font-medium text-[var(--apply-muted)] sm:block">
+            <p className="hidden text-xs font-medium text-(--apply-muted) sm:block">
               Job application
             </p>
             {!loading && job ? (
@@ -601,12 +601,12 @@ export default function ApplyLandingPage() {
                 onClick={() => {
                   void handleShare();
                 }}
-                className="inline-flex items-center gap-2 rounded-full border border-[var(--apply-line)] bg-white/90 px-3.5 py-2 text-xs font-semibold text-[var(--apply-ink)] shadow-sm transition hover:border-[var(--apply-accent)] hover:text-[var(--apply-accent)]"
+                className="inline-flex items-center gap-2 rounded-full border border-(--apply-line) bg-white/90 px-3.5 py-2 text-xs font-semibold text-(--apply-ink) shadow-sm transition hover:border-(--apply-accent) hover:text-(--apply-accent)"
                 aria-label="Share this job link"
               >
                 {shareState === "copied" || shareState === "shared" ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[var(--apply-accent)]" strokeWidth={2.5} />
+                    <Check className="h-3.5 w-3.5 text-(--apply-accent)" strokeWidth={2.5} />
                     {shareState === "copied" ? "Link copied" : "Shared"}
                   </>
                 ) : (
@@ -623,8 +623,8 @@ export default function ApplyLandingPage() {
 
       <div className="relative mx-auto max-w-6xl px-4 pb-28 pt-24 sm:px-6 sm:pt-28 lg:px-8">
         {loading ? (
-          <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[var(--apply-muted)]">
-            <Loader2 className="h-6 w-6 animate-spin text-[var(--apply-accent)]" />
+          <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-(--apply-muted)">
+            <Loader2 className="h-6 w-6 animate-spin text-(--apply-accent)" />
             <p className="text-sm font-medium">Loading role details…</p>
           </div>
         ) : error || !job || !detailsJob ? (
@@ -634,7 +634,7 @@ export default function ApplyLandingPage() {
                 ? "Unable to connect right now"
                 : "This job isn’t available"}
             </p>
-            <p className="mt-2 text-sm text-[var(--apply-muted)]">
+            <p className="mt-2 text-sm text-(--apply-muted)">
               {error === "Unable to connect right now"
                 ? "Please try again in a little while. Your work is safe."
                 : "Ask the recruiter for a new link and try again."}
@@ -643,9 +643,9 @@ export default function ApplyLandingPage() {
         ) : (
           <div className="relative flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10">
             {/* Identity column — fixed on desktop so it stays put while details scroll */}
-            <aside className="w-full shrink-0 lg:w-[21.5rem] xl:w-[22.5rem]">
+            <aside className="w-full shrink-0 lg:w-86 xl:w-90">
               <div
-                className={`apply-reveal apply-reveal-delay-1 apply-left-card-fixed relative rounded-[1.5rem] border border-[var(--apply-line)] bg-white/80 p-4 shadow-[0_18px_44px_rgba(15,28,36,0.08)] backdrop-blur-sm sm:p-5 ${ready ? "is-ready" : ""}`}
+                className={`apply-reveal apply-reveal-delay-1 apply-left-card-fixed relative rounded-3xl border border-(--apply-line) bg-white/80 p-4 shadow-[0_18px_44px_rgba(15,28,36,0.08)] backdrop-blur-sm sm:p-5 ${ready ? "is-ready" : ""}`}
               >
                 <div
                   className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full"
@@ -661,22 +661,22 @@ export default function ApplyLandingPage() {
                     <img
                       src={job.companyLogo}
                       alt={job.company || "Company logo"}
-                      className="h-12 w-12 rounded-xl object-cover ring-1 ring-[var(--apply-line)]"
+                      className="h-12 w-12 rounded-xl object-cover ring-1 ring-(--apply-line)"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--apply-surface)] text-[var(--apply-accent)] ring-1 ring-[var(--apply-line)]">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-(--apply-surface) text-(--apply-accent) ring-1 ring-(--apply-line)">
                       <Building2 className="h-5 w-5" strokeWidth={1.75} />
                     </div>
                   )}
                 </div>
 
                 {job.company ? (
-                  <p className="relative text-xl font-bold tracking-tight text-[var(--apply-ink)] sm:text-2xl">
+                  <p className="relative text-xl font-bold tracking-tight text-(--apply-ink) sm:text-2xl">
                     {job.company}
                   </p>
                 ) : null}
 
-                <h1 className="relative mt-2 text-2xl font-bold leading-[1.15] tracking-tight text-[var(--apply-ink)] sm:text-[1.75rem]">
+                <h1 className="relative mt-2 text-2xl font-bold leading-[1.15] tracking-tight text-(--apply-ink) sm:text-[1.75rem]">
                   {job.title}
                 </h1>
 
@@ -689,7 +689,7 @@ export default function ApplyLandingPage() {
                     <p className="mt-1 text-xs leading-5 text-slate-600">{closedCopy.body}</p>
                   </div>
                 ) : (
-                  <p className="relative mt-3 max-w-md text-xs leading-5 text-[var(--apply-muted)] sm:text-[13px] sm:leading-5">
+                  <p className="relative mt-3 max-w-md text-xs leading-5 text-(--apply-muted) sm:text-[13px] sm:leading-5">
                     Review the role, then continue to WhatsApp login. If this job has a pre-screen
                     assessment, you will complete those questions after login — then your application
                     is submitted.
@@ -697,8 +697,8 @@ export default function ApplyLandingPage() {
                 )}
 
                 {job.location ? (
-                  <p className="relative mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--apply-ink)] sm:text-sm">
-                    <MapPin className="h-3.5 w-3.5 text-[var(--apply-accent)]" strokeWidth={2} />
+                  <p className="relative mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-(--apply-ink) sm:text-sm">
+                    <MapPin className="h-3.5 w-3.5 text-(--apply-accent)" strokeWidth={2} />
                     {job.location}
                   </p>
                 ) : null}
@@ -712,7 +712,7 @@ export default function ApplyLandingPage() {
                     <button
                       type="button"
                       onClick={handleContinue}
-                      className="apply-cta inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--apply-accent)] px-4 py-3 text-sm font-bold text-white"
+                      className="apply-cta inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-(--apply-accent) px-4 py-3 text-sm font-bold text-white"
                     >
                       Continue to apply
                       <ArrowRight className="h-4 w-4" />
@@ -727,11 +727,11 @@ export default function ApplyLandingPage() {
                     onClick={() => {
                       void handleShare();
                     }}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--apply-line)] bg-white px-3.5 py-3 text-sm font-bold text-[var(--apply-ink)] transition hover:border-[var(--apply-accent)] hover:text-[var(--apply-accent)]"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-(--apply-line) bg-white px-3.5 py-3 text-sm font-bold text-(--apply-ink) transition hover:border-(--apply-accent) hover:text-(--apply-accent)"
                     aria-label="Share this job link"
                   >
                     {shareState === "copied" || shareState === "shared" ? (
-                      <Check className="h-4 w-4 text-[var(--apply-accent)]" strokeWidth={2.5} />
+                      <Check className="h-4 w-4 text-(--apply-accent)" strokeWidth={2.5} />
                     ) : (
                       <Share2 className="h-4 w-4" strokeWidth={2.25} />
                     )}
@@ -746,13 +746,13 @@ export default function ApplyLandingPage() {
               className={`apply-reveal apply-reveal-delay-2 min-w-0 flex-1 ${ready ? "is-ready" : ""}`}
             >
               <div
-                className={`apply-reveal apply-reveal-delay-3 rounded-[2rem] border border-[var(--apply-line)] bg-white/90 px-5 py-6 shadow-[0_18px_44px_rgba(15,28,36,0.06)] sm:px-7 sm:py-8 ${ready ? "is-ready" : ""}`}
+                className={`apply-reveal apply-reveal-delay-3 rounded-4xl border border-(--apply-line) bg-white/90 px-5 py-6 shadow-[0_18px_44px_rgba(15,28,36,0.06)] sm:px-7 sm:py-8 ${ready ? "is-ready" : ""}`}
               >
-                <div className="mb-6 border-b border-[var(--apply-line)] pb-5">
-                  <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-[var(--apply-accent)]">
+                <div className="mb-6 border-b border-(--apply-line) pb-5">
+                  <p className="text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-(--apply-accent)">
                     Role details
                   </p>
-                  <h2 className="mt-1 text-xl font-bold tracking-tight text-[var(--apply-ink)] sm:text-2xl">
+                  <h2 className="mt-1 text-xl font-bold tracking-tight text-(--apply-ink) sm:text-2xl">
                     Everything about this position
                   </h2>
                 </div>
@@ -765,13 +765,13 @@ export default function ApplyLandingPage() {
 
       {/* Mobile sticky CTA */}
       {!loading && job && detailsJob ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--apply-line)] bg-white/90 px-4 py-3 backdrop-blur-md lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-(--apply-line) bg-white/90 px-4 py-3 backdrop-blur-md lg:hidden">
           <div className="flex gap-2">
             {acceptingApplications ? (
               <button
                 type="button"
                 onClick={handleContinue}
-                className="apply-cta inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--apply-accent)] px-5 py-3.5 text-sm font-bold text-white"
+                className="apply-cta inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-(--apply-accent) px-5 py-3.5 text-sm font-bold text-white"
               >
                 Continue to apply
                 <ArrowRight className="h-4 w-4" />
@@ -786,11 +786,11 @@ export default function ApplyLandingPage() {
               onClick={() => {
                 void handleShare();
               }}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[var(--apply-line)] bg-white px-4 py-3.5 text-sm font-bold text-[var(--apply-ink)]"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-(--apply-line) bg-white px-4 py-3.5 text-sm font-bold text-(--apply-ink)"
               aria-label="Share this job link"
             >
               {shareState === "copied" || shareState === "shared" ? (
-                <Check className="h-4 w-4 text-[var(--apply-accent)]" strokeWidth={2.5} />
+                <Check className="h-4 w-4 text-(--apply-accent)" strokeWidth={2.5} />
               ) : (
                 <Share2 className="h-4 w-4" strokeWidth={2.25} />
               )}

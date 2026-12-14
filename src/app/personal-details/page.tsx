@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from '@/components/auth/AuthContext';
 
 import { API_BASE_URL } from '@/lib/api-base';
+import { getAuthHeadersForFormData } from '@/lib/auth-storage';
 import { showSuccessToast } from '@/components/common/toast/toast';
 import { dispatchProfilePhotoUpdated } from '@/lib/profile-photo';
 
@@ -460,6 +461,7 @@ export default function PersonalDetailsPage() {
 
       const response = await fetch(`${API_BASE_URL}/profile/photo/${candidateId}`, {
         method: 'POST',
+        headers: getAuthHeadersForFormData(),
         body: formData,
       });
 
