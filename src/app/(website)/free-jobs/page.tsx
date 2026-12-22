@@ -88,7 +88,7 @@ export default function FreeJobsPage() {
 
           <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-slate-500">
             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-            After login you land in Jobs — meter, publish quota, and Premium upgrade are built in.
+            After login you land on Dashboard, then Jobs, Candidates, and Settings.
           </p>
         </aside>
 

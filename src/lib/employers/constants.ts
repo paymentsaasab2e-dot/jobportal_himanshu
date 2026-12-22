@@ -2,6 +2,7 @@ export const EMPLOYERS_DEMO_PATH = "/employers/request-demo";
 export const EMPLOYERS_TRIAL_PATH = "/employers/try-free";
 /** Freemium job posting entry (navbar Free Jobs → login/signup → Jobs module). */
 export const FREE_JOBS_PATH = "/free-jobs";
+/** Free Jobs lands on the recruitment Dashboard after login. */
 export const FREE_JOBS_POST_LOGIN_PATH = "/recruitment";
 
 /** Phase 2 employer app origin (no path). */
@@ -49,7 +50,7 @@ export function getEmployerPortalLoginUrl(
   return `${getEmployerPortalOrigin()}/login?${qs.toString()}`;
 }
 
-/** Freemium Free Jobs flow — land on Jobs module after auth. */
+/** Freemium Free Jobs flow — land on Dashboard after auth. */
 export function getFreeJobsPortalLoginUrl(tenantDbName?: string): string {
   return getEmployerPortalLoginUrl(tenantDbName, FREE_JOBS_POST_LOGIN_PATH);
 }

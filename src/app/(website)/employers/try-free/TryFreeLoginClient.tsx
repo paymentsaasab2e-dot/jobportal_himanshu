@@ -111,7 +111,7 @@ function looksLikeEmail(value: string): boolean {
 }
 
 type TryFreeLoginClientProps = {
-  /** Phase 2 path after successful auth (default dashboard). Free Jobs uses `/job`. */
+  /** Phase 2 path after successful auth (default dashboard). Free Jobs uses `/recruitment`. */
   postLoginRedirect?: string;
   /** Compact copy for freemium Free Jobs entry. */
   variant?: 'try-free' | 'free-jobs';
