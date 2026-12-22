@@ -12,10 +12,11 @@
     sans-serif;
   --font-arimo-fallback: "Arimo", ui-sans-serif, system-ui, "Segoe UI", -apple-system, BlinkMacSystemFont,
     sans-serif;
-  /* Fonts: Inter for headings, Arimo for body */
+  /* Fonts: Inter for headings, Arimo for body. Self-hosted; do not load these from Google at build time. */
+  --font-sans: var(--font-inter-fallback);
   --font-heading: var(--font-inter-fallback);
   --font-body: var(--font-arimo-fallback);
-  --font-plus-jakarta: "Inter", "Segoe UI", sans-serif;
+  --font-plus-jakarta: "Plus Jakarta Sans", "Inter", "Segoe UI", sans-serif;
   --font-geist-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   --brand-primary: #28A8E1;
   --brand-primary-strong: #28A8DF;
@@ -69,7 +70,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-inter-fallback);
   --font-mono: var(--font-geist-mono);
   /* Modal stacking (canonical z-100 / z-101 utilities) */
   --z-100: 100;

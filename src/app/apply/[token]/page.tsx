@@ -4,7 +4,11 @@ import Image from "next/image";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Building2, Check, Loader2, MapPin, Share2 } from "lucide-react";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+/* Self-hosted so the production build does not fetch Google Fonts. */
+import "@fontsource/plus-jakarta-sans/latin-400.css";
+import "@fontsource/plus-jakarta-sans/latin-500.css";
+import "@fontsource/plus-jakarta-sans/latin-600.css";
+import "@fontsource/plus-jakarta-sans/latin-700.css";
 
 import {
   JobDetailHighlights,
@@ -13,21 +17,6 @@ import {
 } from "@/components/jobs/JobPostingDetailsPanel";
 import { JobApplyShareRail } from "@/components/jobs/JobApplyShareRail";
 import { savePendingJobApply } from "@/lib/job-apply-flow";
-
-/** Same pairing as Phase 2 dashboards: Jakarta for copy, Inter for figures. */
-const applyTextFont = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["400", "500", "600", "700"],
-  variable: "--apply-text",
-});
-
-const applyNumFont = Inter({
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["500", "600", "700"],
-  variable: "--apply-num",
-});
 
 type PublicApplyJob = {
   id: string;
@@ -434,10 +423,12 @@ export default function ApplyLandingPage() {
 
   return (
     <div
-      className={`${applyTextFont.variable} ${applyNumFont.variable} apply-page min-h-screen text-slate-900`}
+      className="apply-page min-h-screen text-slate-900"
       style={
         {
           /* Phase 2 public job / dashboard text: slate-900 / slate-700 / slate-500 */
+          "--apply-text": '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif',
+          "--apply-num": "Inter, ui-sans-serif, system-ui, sans-serif",
           "--apply-ink": "#0F172A",
           "--apply-copy": "#334155",
           "--apply-muted": "#64748B",
