@@ -588,14 +588,35 @@ function parseHtmlJobDescriptionSections(html: string): JobDescriptionSection[] 
 
   const introText = introParts.join('\n\n').trim()
   if (introText) {
-    const { paragraphs, bullets } = finalizeSectionBody(introText, { preferParagraphs: true })
-    sections.unshift({
-      id: 'intro',
-      title: '',
-      paragraphs,
-      bullets,
-      level: 1,
-    })
+    // Strip fused "JOB DESCRIPTION – ... Role Details Job Title: ... Client: ..." metadata dumps.
+    const isRawMetadataDump =
+      /\brole details\b/i.test(introText) &&
+      /\bjob title\s*:/i.test(introText) &&
+      /\b(?:department|organization name|client|number of positions|salary range|target hire date)\s*:/i.test(introText)
+
+    if (isRawMetadataDump) {
+      const overviewMatch = introText.match(/\bJob\s+(?:Overview|Summary)\s+([\s\S]+)$/i)
+      const cleanOverview = overviewMatch?.[1]?.trim() || ''
+      if (cleanOverview.length >= 30) {
+        const { paragraphs, bullets } = finalizeSectionBody(cleanOverview, { preferParagraphs: true })
+        sections.unshift({
+          id: 'overview',
+          title: 'Overview',
+          paragraphs,
+          bullets,
+          level: 1,
+        })
+      }
+    } else {
+      const { paragraphs, bullets } = finalizeSectionBody(introText, { preferParagraphs: true })
+      sections.unshift({
+        id: 'intro',
+        title: '',
+        paragraphs,
+        bullets,
+        level: 1,
+      })
+    }
   }
 
   return sections.filter(
@@ -721,16 +742,34 @@ export function buildJobDescriptionSections(
   const hasBody = (section: JobDescriptionSection) =>
     Boolean(section.paragraphs.length || section.bullets.length || section.level === 1)
 
+  const hasStructuredArrays =
+    (arrays.responsibilities?.length || 0) > 0 ||
+    (arrays.preferredQualifications?.length || 0) > 0 ||
+    (arrays.candidateRequirements?.length || 0) > 0
+
+  const isWholeJdDumpSection = (section: JobDescriptionSection) => {
+    if (!hasStructuredArrays) return false
+    if (section.id !== 'intro' && section.id !== 'overview' && !section.id.startsWith('additional-')) {
+      return false
+    }
+    const text = [...(section.paragraphs || []), ...(section.bullets || [])].join(' ')
+    if (text.length < 80) return false
+    return (
+      /\bkey responsibilities\b/i.test(text) &&
+      (/\brequirements\b/i.test(text) || /\bdepartment\s*:/i.test(text) || /\bposition\s*:/i.test(text))
+    )
+  }
+
   const ordered: JobDescriptionSection[] = []
   for (const id of order) {
     const section = byId.get(id)
-    if (section && hasBody(section)) {
+    if (section && hasBody(section) && !isWholeJdDumpSection(section)) {
       ordered.push(section)
     }
     byId.delete(id)
   }
   for (const section of byId.values()) {
-    if (hasBody(section)) ordered.push(section)
+    if (hasBody(section) && !isWholeJdDumpSection(section)) ordered.push(section)
   }
   return ordered
 }
