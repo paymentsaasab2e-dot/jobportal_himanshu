@@ -742,11 +742,6 @@ export function buildJobDescriptionSections(
   const hasBody = (section: JobDescriptionSection) =>
     Boolean(section.paragraphs.length || section.bullets.length || section.level === 1)
 
-  const hasStructuredArrays =
-    (arrays.responsibilities?.length || 0) > 0 ||
-    (arrays.preferredQualifications?.length || 0) > 0 ||
-    (arrays.candidateRequirements?.length || 0) > 0
-
   const isWholeJdDumpSection = (section: JobDescriptionSection) => {
     if (!hasStructuredArrays) return false
     if (section.id !== 'intro' && section.id !== 'overview' && !section.id.startsWith('additional-')) {
