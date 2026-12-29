@@ -4,7 +4,16 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from '@/components/auth/AuthContext';
-import { CheckCircle2, Sparkles, User, Briefcase, GraduationCap } from "lucide-react";
+import { AlertCircle, CheckCircle2, Sparkles, User, Briefcase, GraduationCap } from "lucide-react";
+
+function toFriendlyExtractError(raw?: string | null): string {
+  const msg = String(raw || "").trim();
+  if (!msg) return "CV analysis failed. Please try uploading again.";
+  if (/invalid.{0,20}key|authentication_error|401|backend1\/\.env|OPENAI_API_KEY|ANTHROPIC_API_KEY|MISTRAL_API_KEY|GEMINI_API_KEY/i.test(msg)) {
+    return "We could not finish automatic CV analysis right now. Please try uploading again in a moment.";
+  }
+  return msg;
+}
 
 import { API_BASE_URL } from '@/lib/api-base';
 import { dispatchTokenEarn } from '@/lib/token-earn-events';
@@ -19,6 +28,7 @@ export default function ExtractPage() {
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState("Starting CV analysis...");
   const [isProcessing, setIsProcessing] = useState(true);
+  const [hasError, setHasError] = useState(false);
   const [minExtractTimerFinished, setMinExtractTimerFinished] = useState(false);
   const completionToastShownRef = useRef(false);
   /** False after unmount — blocks redirects/timeouts that outlive this page */
@@ -173,7 +183,8 @@ export default function ExtractPage() {
         if (data.status === 'failed' || data.error) {
           isProcessingRef.current = false;
           setIsProcessing(false);
-          setStatus(data.error || 'CV analysis failed. Please try uploading again.');
+          setHasError(true);
+          setStatus(toFriendlyExtractError(data.error));
           clearPolling();
           sessionStorage.removeItem('uploadStatus');
           scheduleTimeout(() => {
@@ -209,6 +220,7 @@ export default function ExtractPage() {
         if (uploadError) {
           isProcessingRef.current = false;
           setIsProcessing(false);
+          setHasError(true);
           setStatus("Upload failed. Please try again.");
           clearPolling();
           scheduleTimeout(() => {
@@ -279,9 +291,15 @@ export default function ExtractPage() {
           
           <div className="w-full flex justify-center mb-8 relative">
             {!isProcessing ? (
-              <div className="w-20 h-20 bg-emerald-50 rounded-[24px] flex items-center justify-center shadow-sm border border-emerald-100 relative z-10 animate-in zoom-in duration-300">
-                <CheckCircle2 className="w-10 h-10 text-emerald-500" />
-              </div>
+              hasError ? (
+                <div className="w-20 h-20 bg-rose-50 rounded-[24px] flex items-center justify-center shadow-sm border border-rose-100 relative z-10 animate-in zoom-in duration-300">
+                  <AlertCircle className="w-10 h-10 text-rose-500" />
+                </div>
+              ) : (
+                <div className="w-20 h-20 bg-emerald-50 rounded-[24px] flex items-center justify-center shadow-sm border border-emerald-100 relative z-10 animate-in zoom-in duration-300">
+                  <CheckCircle2 className="w-10 h-10 text-emerald-500" />
+                </div>
+              )
             ) : (
               <div className="relative flex items-center justify-center">
                 <div className="absolute inset-0 w-24 h-24 bg-sky-100 rounded-full animate-ping opacity-75 mx-auto" style={{ top: '-8px' }}></div>
@@ -294,14 +312,14 @@ export default function ExtractPage() {
 
           <div className="mb-10">
             <h1 className="text-[26px] font-black text-slate-900 tracking-tight leading-tight transition-all duration-300">
-              {isProcessing ? "Analyzing your profile..." : "Analysis Complete!"}
+              {isProcessing ? "Analyzing your profile..." : hasError ? "Analysis Failed" : "Analysis Complete!"}
             </h1>
           </div>
 
           <div className="mb-8 w-full">
             <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden shadow-inner flex">
               <div 
-                className={`h-full rounded-full transition-all duration-500 ease-out relative ${!isProcessing ? 'bg-emerald-500' : 'bg-sky-500'}`}
+                className={`h-full rounded-full transition-all duration-500 ease-out relative ${!isProcessing ? (hasError ? 'bg-rose-500' : 'bg-emerald-500') : 'bg-sky-500'}`}
                 style={{ width: `${progress}%` }}
               >
                 {isProcessing && (
@@ -311,13 +329,17 @@ export default function ExtractPage() {
             </div>
           </div>
 
-          <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 flex items-center justify-center gap-3">
+          <div className={`border rounded-xl p-4 flex items-center justify-center gap-3 ${hasError ? 'bg-rose-50 border-rose-100' : 'bg-slate-50 border-slate-100'}`}>
             {!isProcessing ? (
-               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+               hasError ? (
+                 <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+               ) : (
+                 <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+               )
             ) : (
-               <div className="w-4 h-4 rounded-full border-2 border-slate-300 border-t-sky-500 animate-spin"></div>
+               <div className="w-4 h-4 rounded-full border-2 border-slate-300 border-t-sky-500 animate-spin shrink-0"></div>
             )}
-            <p className="text-[14px] font-semibold text-slate-700">
+            <p className={`text-[14px] font-semibold ${hasError ? 'text-rose-700' : 'text-slate-700'}`}>
               {status}
             </p>
           </div>
