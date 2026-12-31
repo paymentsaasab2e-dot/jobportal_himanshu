@@ -262,8 +262,36 @@ function SectionHeading({ children }: { children: ReactNode }) {
   )
 }
 
+function sanitizeJobHtml(html: string): string {
+  return String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
+    .replace(/<object[\s\S]*?<\/object>/gi, '')
+    .replace(/<embed[^>]*>/gi, '')
+    .replace(/<form[\s\S]*?<\/form>/gi, '')
+    .replace(/\s+on\w+="[^"]*"/gi, '')
+    .replace(/\s+on\w+='[^']*'/gi, '')
+    .replace(/\s+on\w+=[^\s>]+/gi, '')
+    .replace(/(href|src)\s*=\s*["']\s*javascript:[^"']*["']/gi, '$1="#"')
+}
+
+function hasRichJdFormatting(html: string): boolean {
+  if (!html) return false
+  return (
+    /style\s*=\s*["'][^"']*(?:font-family|font-size|background-color|text-align|color|border-left|border-top)/i.test(
+      html,
+    ) || /<(?:table|blockquote|hr)\b/i.test(html)
+  )
+}
+
+const RICH_JD_HTML_CLASS =
+  'mt-3 max-w-none text-sm leading-relaxed text-slate-700 [&_h1]:mt-3 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-slate-900 [&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-slate-900 [&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-slate-900 [&_h4]:mt-3 [&_h4]:mb-1 [&_h4]:text-sm [&_h4]:font-semibold [&_h4]:text-slate-900 [&_p]:my-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-5 [&_li]:leading-6 [&_li]:text-slate-700 [&_strong]:font-semibold [&_b]:font-semibold [&_em]:italic [&_i]:italic [&_u]:underline [&_s]:line-through [&_strike]:line-through [&_a]:text-sky-600 [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:rounded-r-lg [&_blockquote]:border-l-4 [&_blockquote]:border-sky-500 [&_blockquote]:bg-sky-50 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_blockquote]:text-sky-900 [&_hr]:my-4 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-slate-200 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-slate-300 [&_th]:bg-slate-50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold [&_th]:text-slate-900 [&_td]:border [&_td]:border-slate-300 [&_td]:px-3 [&_td]:py-2'
+
 function BulletList({ items, compact }: { items: string[]; compact?: boolean }) {
-  const filtered = items.map((item) => String(item).trim()).filter(Boolean)
+  const filtered = items
+    .map((item) => String(item).trim())
+    .filter((item) => Boolean(item) && !/^#{1,6}$/.test(item))
   if (!filtered.length) return null
   return (
     <ul className={compact ? 'mt-2 space-y-1.5' : 'mt-3 space-y-2.5'}>
@@ -309,12 +337,27 @@ function parseFactLine(text: string): { label: string; value: string } | null {
   return { label: match[1].trim(), value: match[2].trim() }
 }
 
+function renderInlineMarkdownBold(text: string): ReactNode {
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g)
+  if (parts.length === 1) return text
+  return parts.map((part, idx) =>
+    part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+      <strong key={idx} className="font-semibold text-slate-900">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      part
+    ),
+  )
+}
+
 function renderLabeledText(text: string) {
   const fact = parseFactLine(text)
-  if (!fact) return text
+  if (!fact) return renderInlineMarkdownBold(text)
   return (
     <>
-      <span className="font-semibold text-slate-900">{fact.label}:</span> {fact.value}
+      <span className="font-semibold text-slate-900">{fact.label}:</span>{' '}
+      {renderInlineMarkdownBold(fact.value)}
     </>
   )
 }
@@ -406,19 +449,32 @@ function MetaRow({ label, value }: { label: string; value: string }) {
 export function JobPostingDetailsPanel({ job }: { job: JobPostingDetailsJob }) {
   const { show } = useJobVisibility(job)
 
-  const rawDesc =
-    job.fullDescription?.trim() || job.description?.trim() || job.jobOverview?.trim() || ''
+  const rawDesc = show('jobDescription')
+    ? job.fullDescription?.trim() || job.description?.trim() || job.jobOverview?.trim() || ''
+    : ''
+  const rawVisibility = job.publicFieldVisibility as
+    | (Record<string, boolean> & { useRawJdHtml?: boolean })
+    | null
+    | undefined
+  const isJdOnlyMode = rawVisibility?.useRawJdHtml === true
+  const isHtmlDesc = looksLikeHtmlJobDescription(rawDesc)
+  const sanitizedRawDesc = isHtmlDesc ? sanitizeJobHtml(rawDesc) : ''
+  const renderExactRawHtml = isHtmlDesc && (isJdOnlyMode || hasRichJdFormatting(sanitizedRawDesc))
 
-  const allDescriptionSections = buildJobDescriptionSections(rawDesc, {
-    responsibilities: show('keyResponsibilities') ? job.responsibilities : [],
-    preferredQualifications: show('qualifications') ? job.preferredQualifications : [],
-    candidateRequirements: show('candidateRequirements') ? job.candidateRequirements : [],
-    benefits: show('jobDescription') ? job.benefits : [],
-  }).filter(
-    (section) =>
-      sectionVisibleOnPortal(section.id, show) &&
-      htmlSectionTitleVisibleOnPortal(section.title, show),
-  )
+  const allDescriptionSections = renderExactRawHtml
+    ? []
+    : buildJobDescriptionSections(rawDesc, {
+        responsibilities: show('keyResponsibilities') && !isJdOnlyMode ? job.responsibilities : [],
+        preferredQualifications:
+          show('qualifications') && !isJdOnlyMode ? job.preferredQualifications : [],
+        candidateRequirements:
+          show('candidateRequirements') && !isJdOnlyMode ? job.candidateRequirements : [],
+        benefits: show('jobDescription') && !isJdOnlyMode ? job.benefits : [],
+      }).filter(
+        (section) =>
+          sectionVisibleOnPortal(section.id, show) &&
+          htmlSectionTitleVisibleOnPortal(section.title, show),
+      )
 
   const skillsFromDescription = allDescriptionSections
     .filter((section) => section.id === 'skills' || /^skills$|^key skills$/i.test(section.title))
@@ -475,16 +531,23 @@ export function JobPostingDetailsPanel({ job }: { job: JobPostingDetailsJob }) {
 
   return (
     <div className="space-y-6">
-      {descriptionSections.length > 0 ? (
+      {renderExactRawHtml ? (
+        <ContentSection title="Job description">
+          <div
+            className={RICH_JD_HTML_CLASS}
+            dangerouslySetInnerHTML={{ __html: sanitizedRawDesc }}
+          />
+        </ContentSection>
+      ) : descriptionSections.length > 0 ? (
         <ContentSection title="Job description">
           <JobDescriptionDocument sections={descriptionSections} />
         </ContentSection>
       ) : rawDesc ? (
         <ContentSection title="Job description">
-          {looksLikeHtmlJobDescription(rawDesc) ? (
+          {isHtmlDesc ? (
             <div
-              className="mt-3 max-w-none text-sm leading-7 text-slate-700 [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-bold [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-[15px] [&_h3]:font-bold [&_p]:my-2 [&_ul]:my-2 [&_ul]:list-none [&_ul]:space-y-1.5 [&_li]:leading-6 [&_strong]:font-semibold [&_strong]:text-slate-900"
-              dangerouslySetInnerHTML={{ __html: rawDesc }}
+              className={RICH_JD_HTML_CLASS}
+              dangerouslySetInnerHTML={{ __html: sanitizedRawDesc }}
             />
           ) : (
             <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{rawDesc}</p>
