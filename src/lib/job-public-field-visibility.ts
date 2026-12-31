@@ -25,7 +25,9 @@ export const JOB_PUBLIC_VISIBILITY_FIELDS = [
 
 export type JobPublicVisibilityField = (typeof JOB_PUBLIC_VISIBILITY_FIELDS)[number];
 
-export type JobPublicFieldVisibility = Partial<Record<JobPublicVisibilityField, boolean>>;
+export type JobPublicFieldVisibility = Partial<Record<JobPublicVisibilityField, boolean>> & {
+  useRawJdHtml?: boolean;
+};
 
 export const DEFAULT_JOB_PUBLIC_FIELD_VISIBILITY: JobPublicFieldVisibility = Object.fromEntries(
   JOB_PUBLIC_VISIBILITY_FIELDS.map((key) => [key, true]),
@@ -41,6 +43,8 @@ export function parseJobPublicFieldVisibility(raw: unknown): JobPublicFieldVisib
     if (source[key] === false) merged[key] = false;
     else if (source[key] === true) merged[key] = true;
   }
+  if (source.useRawJdHtml === true) merged.useRawJdHtml = true;
+  else if (source.useRawJdHtml === false) merged.useRawJdHtml = false;
   return merged;
 }
 
